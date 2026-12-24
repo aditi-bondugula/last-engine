@@ -15,6 +15,7 @@ from sim import FUEL, MAX_TILT, MAX_VX, MAX_VY, PAD, Rockets, careful_pilot, lat
 
 HOLD = 6           # keep each decision for 6 steps, so the AI decides 10 times a second
 TILT_LIMIT = 0.38  # most the AI may ask the rocket to lean
+LATEST = 22.0      # in training, engines can die at any point in the flight (seconds)
 
 
 def observe(r: Rockets) -> torch.Tensor:
@@ -64,7 +65,7 @@ def final_reward(r: Rockets) -> np.ndarray:
 
 def mixed_batch(n: int, rng: np.random.Generator) -> Rockets:
     """Rockets that will lose 0, 1 or 2 engines. The AI isn't told which."""
-    return Rockets(n, rng.integers(0, 3, (n, 1)), seed=int(rng.integers(1 << 31)))
+    return Rockets(n, rng.integers(0, 3, (n, 1)), seed=int(rng.integers(1 << 31)), latest=LATEST)
 
 
 def imitate(pilot: Pilot, rng: np.random.Generator, rounds: int = 12) -> None:
@@ -133,11 +134,11 @@ def improve(pilot: Pilot, opt: torch.optim.Optimizer, log: dict, gamma=0.999, la
             nn.utils.clip_grad_norm_(pilot.parameters(), 0.5); opt.step()
 
 
-def score(pilot, n: int, seed: int) -> list[dict]:
+def score(pilot, n: int, seed: int, latest: float = LATEST) -> list[dict]:
     """Landing rate and fuel use for 0, 1 and 2 lost engines."""
     rows = []
     for failures in range(3):
-        r = Rockets(n, failures, seed + failures)
+        r = Rockets(n, failures, seed + failures, latest)
         while r.flying.any() and r.t < 120:
             r.step(*pilot(r))
         rows.append({"landed": r.landed.mean(), "fuel": 1 - r.fuel.mean() / FUEL})
@@ -178,9 +179,10 @@ def main() -> None:
 
     # The final exam uses new flights that played no part in choosing the best version
     pilot.load_state_dict(torch.load(a.out))
-    print("\nFinal exam, 10,000 new flights per column")
-    for name, who in [("brakes late", late_pilot), ("brakes early", careful_pilot), ("AI pilot", pilot)]:
-        show(name, score(who, 10_000, 999_000))
+    for title, latest in [("engines die early", 10.5), ("engines die at any point", LATEST)]:
+        print(f"\nFinal exam, {title}, 10,000 new flights per column")
+        for name, who in [("brakes late", late_pilot), ("brakes early", careful_pilot), ("AI pilot", pilot)]:
+            show(name, score(who, 10_000, 999_000, latest))
 
 
 if __name__ == "__main__":

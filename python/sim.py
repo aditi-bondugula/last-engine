@@ -23,18 +23,21 @@ PAD, MAX_VY, MAX_VX, MAX_TILT = 25.0, 6.0, 4.0, 0.16  # limits for a safe landin
 class Rockets:
     """A batch of n rockets, all falling at the same time."""
 
-    def __init__(self, n: int, failures: int = 1, seed: int | None = None):
+    def __init__(self, n: int, failures: int = 1, seed: int | None = None,
+                 latest: float = 10.5, wind: float = 1.0, start: float = 1.0):
+        """latest is the last second an engine can die. wind and start (distance from
+        the pad) multiply the normal conditions, for stress tests."""
         self.rng = np.random.default_rng(seed)
         spread = lambda width: (self.rng.random(n) - 0.5) * width
-        self.n, self.t = n, 0.0
-        self.x, self.y = spread(200), np.full(n, 820.0)
+        self.n, self.t, self.wind = n, 0.0, wind
+        self.x, self.y = spread(200 * start), np.full(n, 820.0)
         self.vx, self.vy = spread(16), -72 - self.rng.random(n) * 12
         self.tilt, self.spin = spread(0.16), np.zeros(n)
         self.fuel = np.full(n, FUEL)
-        self.gust, self.breeze = np.zeros(n), spread(1.2)
+        self.gust, self.breeze = np.zeros(n), spread(1.2 * wind)
         # Each engine gets a time when it dies. Healthy ones never do.
         order = self.rng.random((n, 3)).argsort(axis=1)
-        self.dies_at = np.where(order < failures, 1.5 + self.rng.random((n, 3)) * 9, np.inf)
+        self.dies_at = np.where(order < failures, 1.5 + self.rng.random((n, 3)) * (latest - 1.5), np.inf)
         self.flying = np.ones(n, bool)
         self.landed = np.zeros(n, bool)
 
@@ -56,7 +59,7 @@ class Rockets:
         push = alive * THRUST * throttle
 
         fuel = np.maximum(0, self.fuel - alive * throttle * DT)
-        gust = self.gust + (-0.5 * self.gust + (self.rng.random(self.n) - 0.5) * 12) * DT
+        gust = self.gust + (-0.5 * self.gust + (self.rng.random(self.n) - 0.5) * 12 * self.wind) * DT
         # Losing a side engine leaves the thrust off-centre, which twists the rocket
         twist = -(engines @ OFFSETS) * THRUST * throttle * OFFSET_TURN
         steer = push * GIMBAL_TURN * np.sin(gimbal * MAX_GIMBAL) + gimbal * FIN_TURN
