@@ -4,7 +4,7 @@ Land a rocket after its engines fail. Fly it yourself, watch an autopilot, or te
 
 ![Screenshot](screenshot.png)
 
-**Play it:** add your GitHub Pages link here
+**Play it:** https://aditi-bondugula.github.io/last-engine/
 
 ## How it works
 
