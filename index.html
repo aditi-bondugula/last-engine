@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Last Engine</title>
-<meta name="claude:search" content="Last Engine is a browser game and simulator about landing a rocket booster on a pad after engines fail. The player controls thrust and lean, watches a rule-based autopilot, or runs 1,000 simulated landings to compare success rates by number of engines lost. A sunset ocean scene with a white booster. Also: rocket landing game, lunar lander style, Monte Carlo landing test.">
+<meta name="description" content="Watch a trained AI land a rocket after its engines fail, or try to land it yourself.">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@700;800&family=Saira:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#14223b;--paper:#fff6ec;--red:#d92f1c;--sea:#1d4e6b}
@@ -9,13 +9,13 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Saira,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 h1,h2{font-family:"Saira Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
 button,select{font:600 16px Saira,system-ui,sans-serif;min-height:48px;border:2px solid var(--ink);border-radius:8px;padding:0 14px;color:var(--ink);background:#fff}
-button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{cursor:pointer}button:disabled{opacity:.5}button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .go{background:var(--red);border-color:var(--red);color:#fff}
 header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 16px}h1{font-size:30px;flex:1}
 label{font-size:14px;display:flex;align-items:center;gap:8px}
 main{flex:1;position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%}
 #card{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#14223b66;overflow:auto}#card[hidden]{display:none}
-#card>div{background:var(--paper);border-radius:12px;padding:22px;max-width:440px;width:100%}#card h2{font-size:36px}#card p{margin:10px 0}
+#card>div{margin:auto;background:var(--paper);border-radius:12px;padding:22px;max-width:440px;width:100%}#card h2{font-size:36px}#card p{margin:10px 0}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 #mc div{display:grid;grid-template-columns:112px 1fr 52px;gap:8px;align-items:center;font-size:14px;margin-top:6px}#mc i{height:14px;background:#e6d8c8;border-radius:3px;overflow:hidden}#mc b{display:block;height:100%;background:var(--sea)}
 footer{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px;padding:12px 16px 16px;max-width:760px;width:100%;margin:auto}
@@ -23,13 +23,14 @@ footer button{padding:0 6px;min-height:60px;touch-action:none;user-select:none;-
 </style></head><body>
 <header><h1>Last Engine</h1><label for="fails">Engines that will fail<select id="fails"><option>0</option><option selected>1</option><option>2</option></select></label></header>
 <main><canvas id="cv" aria-label="A rocket booster descending toward a landing pad at sea"></canvas>
-<div id="card"><div><h2 id="ct">Land it before it breaks</h2><p id="cp">Hold Thrust to slow down and lean toward the pad. Touch down upright, under 6 m/s. Engines can die on the way, so choose how many above.</p>
-<div class="row"><button class="go" id="play">Fly it</button><button id="auto">Watch the autopilot</button><button id="many">Test 1,000 landings</button></div><div id="mc" aria-live="polite"></div></div></div></main>
+<div id="card"><div><h2 id="ct">Land it before it breaks</h2><p id="cp">Watch the AI I trained land it, or try it yourself: hold Thrust to slow down, lean toward the pad, and touch down upright under 6 m/s. Choose how many engines will die above.</p>
+<div class="row"><button class="go" id="ai">Watch the AI</button><button id="play">Fly it yourself</button><button id="auto">Watch the basic autopilot</button><button id="many">Test 1,000 landings</button></div><div id="mc" aria-live="polite"></div></div></div></main>
 <footer><button id="l">Lean left</button><button id="th">Thrust</button><button id="r">Lean right</button></footer>
 <script src="sim.js"></script>
+<script src="pilot.js"></script>
 <script>{
 const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),C=Sim.C,T=Math.PI*2;
-let s=Sim.create(),run=false,auto=false,held={},W=0,H=0,last=0,acc=0,after=0;
+let s=Sim.create(),run=false,auto=null,held={},W=0,H=0,last=0,acc=0,after=0;
 const size=()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)};
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 const smoke=[];
@@ -50,16 +51,25 @@ function draw(){
  x.fillStyle='#fff';x.fillRect(-B,-L,B*2,L*.95);x.fillStyle='#c9d3dc';x.fillRect(B*.25,-L,B*.75,L*.95);x.fillStyle='#14223b';x.fillRect(-B,-L,B*2,L*.09);x.fillRect(-B,-L*.3,B*2,L*.03);x.fillStyle='#5b6b7d';x.fillRect(-B*1.7,-L*.88,B*.7,L*.05);x.fillRect(B,-L*.88,B*.7,L*.05);x.restore();
  x.textAlign='left';x.font='700 20px "Saira Condensed",sans-serif';const v=Math.abs(s.vy),tx=['Height '+Math.round(s.y)+' m','Falling '+Math.round(v)+' m/s','Fuel '+Math.round(s.fuel/C.fuel*100)+'%'],dead=3-s.engines[0]-s.engines[1]-s.engines[2];
  x.fillStyle='#fff';tx.forEach((t,i)=>x.fillText(t,16,28+i*24));if(dead){x.fillStyle='#d92f1c';x.fillRect(12,86,dead>1?152:148,28);x.fillStyle='#fff';x.fillText(dead>1?'2 engines dead':'1 engine dead',20,107)}
- if(Math.abs(X(s.x)-X(0))>W*.6){x.fillStyle='#14223b';x.textAlign='center';x.fillText(s.x>0?'Pad is left':'Pad is right',W/2,28)}
+ if(run&&auto){x.fillStyle='#14223b';x.textAlign='right';x.fillText(auto===AI.aiPilot?'AI flying':'Autopilot flying',W-16,28);x.textAlign='left'}
+ if(Math.abs(X(s.x)-X(0))>W*.6){x.fillStyle='#14223b';x.textAlign='center';x.fillText(s.x>0?'Pad is left':'Pad is right',W/2,140)}
 }
 function begin(a){auto=a;s=Sim.create({failures:+$('fails').value});acc=0;after=0;run=true;held={};smoke.length=0;$('card').hidden=true;$('mc').innerHTML=''}
-function finish(){run=false;held={};btn();const ok=s.state==='landed',h=s.hit,n=3-s.engines[0]-s.engines[1]-s.engines[2];$('ct').textContent=ok?'Landed':s.why;$('cp').textContent=`${auto?'The autopilot':'You'} touched down at ${Math.abs(h.vy).toFixed(1)} m/s, ${Math.abs(h.x).toFixed(0)} m from the pad centre, with ${n||'no'} dead engine${n===1?'':'s'}.`;$('play').textContent='Fly it again';setTimeout(()=>{if(!run)$('card').hidden=false},700)}
-function loop(t){const d=Math.min(.05,(t-last)/1000);last=t;if(run){acc+=d;while(acc>1/60&&run){acc-=1/60;let i;if(auto)i=Sim.autopilot(s);else{const thr=held.th?1:0,w=held.l?-.3:held.r?.3:0;i={throttle:thr,gimbal:Sim.steer(s,w,thr)}}
+function finish(){run=false;held={};btn();const ok=s.state==='landed',h=s.hit,n=3-s.engines[0]-s.engines[1]-s.engines[2];$('ct').textContent=ok?'Landed':s.why;$('cp').textContent=`${auto===AI.aiPilot?'The AI':auto?'The basic autopilot':'You'} touched down at ${Math.abs(h.vy).toFixed(1)} m/s, ${Math.abs(h.x).toFixed(0)} m from the pad centre, with ${n||'no'} dead engine${n===1?'':'s'}.`;setTimeout(()=>{if(!run)$('card').hidden=false},700)}
+function loop(t){const d=Math.min(.05,(t-last)/1000);last=t;if(run){acc+=d;while(acc>1/60&&run){acc-=1/60;let i;if(auto)i=auto(s);else{const thr=held.th?1:0,w=held.l?-.3:held.r?.3:0;i={throttle:thr,gimbal:Sim.steer(s,w,thr)}}
  Sim.step(s,1/60,i);if(s.state!=='fly')finish()}if(s.throttle>.1&&smoke.length<90)smoke.push({x:s.x-Math.sin(s.tilt)*18,y:Math.max(0,s.y-18),a:.5})}draw();requestAnimationFrame(loop)}
 const btn=()=>{for(const i of['l','th','r'])$(i).classList.toggle('on',!!held[i])},set=(i,v)=>{held[i]=v&&run&&!auto;btn()};
 for(const i of['l','th','r']){$(i).onpointerdown=e=>{e.preventDefault();$(i).setPointerCapture(e.pointerId);set(i,true)};$(i).onpointerup=$(i).onpointercancel=()=>set(i,false);$(i).oncontextmenu=e=>e.preventDefault()}
 const keys={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'th'};addEventListener('keydown',e=>{if(keys[e.key]&&run){e.preventDefault();set(keys[e.key],true)}});addEventListener('keyup',e=>{if(keys[e.key])set(keys[e.key],false)});addEventListener('blur',()=>{held={};btn()});
-$('play').onclick=()=>begin(false);$('auto').onclick=()=>begin(true);
-$('many').onclick=()=>{$('mc').textContent='Running';setTimeout(()=>{$('mc').innerHTML=[['Brakes late',Sim.autopilot],['Brakes early',Sim.carefulPilot]].map(([n,p])=>{let u=0;const rows=[0,1,2].map(f=>{const q=Sim.runMany(1000,f,p),r=(q.rate*100).toFixed(1);u+=q.fuel/3;return`<div>${f||'No'} engine${f===1?'':'s'} lost<i><b style="width:${r}%"></b></i>${r}%</div>`}).join('');return`<p><strong>${n}</strong>, uses ${Math.round(u*100)}% of its fuel</p>`+rows}).join('')},30)};
+$('play').onclick=()=>begin(null);$('ai').onclick=()=>begin(AI.aiPilot);$('auto').onclick=()=>begin(Sim.autopilot);
+// Test each pilot in small batches, so the page stays responsive on a phone
+$('many').onclick=async()=>{const buttons=[...document.querySelectorAll('.row button')];buttons.forEach(b=>b.disabled=true);$('mc').innerHTML='';
+ for(const[name,pilot]of[['AI pilot',AI.aiPilot],['Brakes late',Sim.autopilot],['Brakes early',Sim.carefulPilot]]){
+  const title=document.createElement('p');title.innerHTML=`<strong>${name}</strong>, testing`;$('mc').append(title);let used=0;
+  for(const f of[0,1,2]){const row=document.createElement('div');$('mc').append(row);let ok=0,fuel=0;
+   for(let n=100;n<=1000;n+=100){const q=Sim.runMany(100,f,pilot);ok+=q.ok;fuel+=q.fuel;const r=(ok/n*100).toFixed(1);row.innerHTML=`${f||'No'} engine${f===1?'':'s'} lost<i><b style="width:${r}%"></b></i>${r}%`;await new Promise(z=>setTimeout(z))}
+   used+=fuel/10/3}
+  title.innerHTML=`<strong>${name}</strong>, uses ${Math.round(used*100)}% of its fuel`}
+ buttons.forEach(b=>b.disabled=false)};
 requestAnimationFrame(loop);
 }</script></body></html>

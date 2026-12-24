@@ -4,7 +4,7 @@ An AI pilot that lands a rocket after its engines fail, trained with reinforceme
 
 ![Screenshot](screenshot.png)
 
-**Play the game:** https://aditi-bondugula.github.io/last-engine/
+**Watch the AI land it, or fly it yourself:** https://aditi-bondugula.github.io/last-engine/
 
 ## Results
 
@@ -24,6 +24,7 @@ Percentages are rounded. The AI lands more often than both rule-based pilots and
 2. **Imitation:** the AI first copies the safe pilot
 3. **Reinforcement learning (PPO):** it then practices on its own, rewarded for landing and saving fuel
 4. **Final exam:** it is tested on new flights that were not used in training
+5. **Browser game:** `python/export.py` copies the trained network into `pilot.js`, so it runs on any phone with no server
 
 The AI is never told which engines will fail. The trained pilot is saved in `python/pilot.pt`.
 
@@ -36,15 +37,16 @@ pytest
 python train.py
 ```
 
-Training takes about 15 minutes on Google Colab.
+Training takes about 15 minutes on Google Colab. To put a newly trained pilot in the game, run `python export.py`.
+
+For the browser version, install Node.js, then run `node --test` and `node bench.js 2000`.
 
 ## Limits
 
 - Simplified 2D physics with made-up numbers, not a model of any real rocket
 - The AI only trained on engine failures early in the flight. With later failures, its landing rate with 2 engines lost dropped to about 86%
-- The browser game uses the rule-based pilots, not the AI
 
 ## Next steps
 
 - [ ] Train on later engine failures
-- [ ] Add the AI pilot to the browser game
+- [ ] Add sensor noise and stronger wind
