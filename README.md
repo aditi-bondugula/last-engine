@@ -26,13 +26,15 @@ The first AI landed over 99.9% of its test flights, but it had only practiced wi
 
 Two engines lost, 10,000 flights per row:
 
-| Scenario | AI before | AI after | 95% confidence (after) | Worst 5% speed, before to after |
-|---|---|---|---|---|
-| Normal | 100.0% | 100.0% | 99.96 to 100% | 4.7 to 4.1 m/s |
-| **Late engine failures** | **63.2%** | **100.0%** | 99.96 to 100% | 9.2 to 5.5 m/s |
-| 3x wind | 76.5% | 77.1% | 76.3 to 78.0% | 5.2 to 5.6 m/s |
-| Starts 50% further away | 100.0% | 99.96% | 99.90 to 99.98% | 4.7 to 4.2 m/s |
-| All of them at once | 52.0% | 76.5% | 75.7 to 77.3% | 9.0 to 6.4 m/s |
+| Scenario | Brakes late (rules) | Brakes early (rules) | AI before | AI after | 95% confidence (AI after) | AI worst 5% speed, before to after |
+|---|---|---|---|---|---|---|
+| Normal | 6.9% | 99.7% | 100.0% | 100.0% | 99.96 to 100% | 4.7 to 4.1 m/s |
+| **Late engine failures** | 53.5% | 99.6% | **63.2%** | **100.0%** | 99.94 to 100% | 9.2 to 5.5 m/s |
+| **3x wind** | 5.2% | **44.1%** | 76.5% | **77.1%** | 76.3 to 78.0% | 5.2 to 5.6 m/s |
+| Starts 50% further away | 10.0% | 98.5% | 100.0% | 99.96% | 99.90 to 99.98% | 4.7 to 4.2 m/s |
+| All of them at once | 39.2% | 41.3% | 52.1% | 76.5% | 75.7 to 77.3% | 9.0 to 6.4 m/s |
+
+In normal conditions the AI only matches the pilot that brakes early. Strong wind separates them: with 3x wind it lands 77% of flights, against 44% for the best rule-based pilot.
 
 "Worst 5% speed" is the average touchdown speed of the hardest 5% of landings, known in finance as expected shortfall. A safe landing is under 6 m/s.
 

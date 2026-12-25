@@ -18,7 +18,7 @@
       t: 0, x: (rand() - 0.5) * 200, y: 820, vx: (rand() - 0.5) * 16, vy: -72 - rand() * 12,
       tilt: (rand() - 0.5) * 0.16, spin: 0, fuel: C.fuel, throttle: 0, gimbal: 0,
       engines: [1, 1, 1], known: [1, 1, 1],
-      plan: order.slice(0, failures).map(i => ({ engine: i, at: 1.5 + rand() * 9 })),
+      plan: order.slice(0, failures).map(i => ({ engine: i, at: 1.5 + rand() * 20.5 })),
       gust: 0, breeze: (rand() - 0.5) * 1.2, state: 'fly', rand
     };
   }
