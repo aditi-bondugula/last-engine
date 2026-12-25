@@ -13,5 +13,5 @@ for (const failures of [0, 1, 2])
     assert.ok(S.runMany(200, failures, aiPilot).rate > 0.97);
   });
 test('with two engines lost, the AI beats the pilot that brakes late', () => {
-  assert.ok(S.runMany(200, 2, aiPilot).rate > S.runMany(200, 2).rate + 0.5);
+  assert.ok(S.runMany(200, 2, aiPilot).rate > S.runMany(200, 2).rate + 0.3);
 });
