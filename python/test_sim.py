@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from sim import Rockets, careful_pilot, fly, late_pilot
+from sim import Rockets, careful_pilot, fly, late_pilot, tuned_pilot
 
 
 class NoWind:
@@ -60,3 +60,9 @@ def test_same_seed_gives_same_result():
 
 def test_careful_pilot_survives_losing_two_engines():
     assert fly(careful_pilot, 1000, 2, seed=0)["landed"] > 0.95
+
+
+def test_tuning_saves_fuel_without_losing_landings():
+    before, after = fly(careful_pilot, 2000, 2, seed=0), fly(tuned_pilot, 2000, 2, seed=0)
+    assert after["fuel_used"] < before["fuel_used"] - 0.02
+    assert after["landed"] > 0.98

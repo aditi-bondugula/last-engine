@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from sim import Rockets, careful_pilot, late_pilot
+from sim import Rockets, careful_pilot, late_pilot, tuned_pilot
 from train import Pilot
 
 LATE = 22.0  # engines can die at any point in the flight
@@ -51,7 +51,7 @@ def draw(pilots: dict, n: int, seed: int, path: str = "../stress.png") -> None:
     """Landing rate, with its confidence interval, by when the second engine died."""
     fig, ax = plt.subplots(figsize=(8, 4.5), dpi=150)
     edges = np.arange(3, LATE + 1)
-    for (name, pilot), color in zip(pilots.items(), ["#a9b1bd", "#1d4e6b", "#f0a35e", "#d92f1c"]):
+    for (name, pilot), color in zip(pilots.items(), ["#a9b1bd", "#1d4e6b", "#4f9d69", "#f0a35e", "#d92f1c"]):
         r = fly(pilot, n, seed, latest=LATE)
         second = np.sort(r.dies_at, axis=1)[:, 1]
         groups = [r.landed[(second >= a) & (second < a + 1)] for a in edges[:-1]]
@@ -62,7 +62,7 @@ def draw(pilots: dict, n: int, seed: int, path: str = "../stress.png") -> None:
     ax.set(xlabel="When the second engine died (seconds into the flight)", ylabel="Landed (%)",
            ylim=(-2, 103), title="Landing rate with two engines lost (shaded: 95% confidence)")
     ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=4)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=5)
     fig.savefig(path, bbox_inches="tight")
 
 
@@ -74,7 +74,7 @@ def load(path: str) -> Pilot:
 
 def main(n: int = 10_000, seed: int = 555_000) -> None:
     # pilot_v1.pt only practised with engines dying early. pilot.pt is the current AI.
-    pilots = {"Brakes late": late_pilot, "Brakes early": careful_pilot,
+    pilots = {"Brakes late": late_pilot, "Brakes early": careful_pilot, "Tuned rules": tuned_pilot,
               "AI, before": load("pilot_v1.pt"), "AI, after": load("pilot.pt")}
     print(f"Two engines lost, {n:,} flights per row\n")
     print(f"| {'Scenario':<24} | {'Pilot':<12} | Landed | 95% confidence | Worst 5% speed |")

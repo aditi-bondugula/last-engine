@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from sim import FUEL, MAX_TILT, MAX_VX, MAX_VY, PAD, Rockets, careful_pilot, late_pilot, steer
+from sim import FUEL, MAX_TILT, MAX_VX, MAX_VY, PAD, Rockets, careful_pilot, late_pilot, steer, tuned_pilot
 
 HOLD = 6           # keep each decision for 6 steps, so the AI decides 10 times a second
 TILT_LIMIT = 0.38  # most the AI may ask the rocket to lean
@@ -181,7 +181,8 @@ def main() -> None:
     pilot.load_state_dict(torch.load(a.out))
     for title, latest in [("engines die early", 10.5), ("engines die at any point", LATEST)]:
         print(f"\nFinal exam, {title}, 10,000 new flights per column")
-        for name, who in [("brakes late", late_pilot), ("brakes early", careful_pilot), ("AI pilot", pilot)]:
+        for name, who in [("brakes late", late_pilot), ("brakes early", careful_pilot),
+                          ("tuned rules", tuned_pilot), ("AI pilot", pilot)]:
             show(name, score(who, 10_000, 999_000, latest))
 
 

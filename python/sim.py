@@ -106,12 +106,22 @@ def late_pilot(r: Rockets) -> tuple[np.ndarray, np.ndarray]:
     return throttle, steer(r, want_tilt, throttle)
 
 
-def careful_pilot(r: Rockets) -> tuple[np.ndarray, np.ndarray]:
-    """Brakes early, as if only one engine will be left. Very safe, burns more fuel."""
-    safe_speed = -np.sqrt(2 * 3.2 * np.maximum(0, r.y - 3)) - 1.6
+def careful_pilot(r: Rockets, brake: float = 3.2, lean: float = 0.13,
+                  soften: float = 12) -> tuple[np.ndarray, np.ndarray]:
+    """Brakes early, as if only one engine will be left. Very safe, burns more fuel.
+
+    brake is the slowdown it plans for (higher brakes later), lean is the most it may
+    tilt, and soften divides how hard it leans toward the pad.
+    """
+    safe_speed = -np.sqrt(2 * brake * np.maximum(0, r.y - 3)) - 1.6
     throttle = np.where(r.vy < safe_speed, 1.0, late_pilot(r)[0])
-    want_tilt = np.clip((-0.09 * r.x - 0.62 * r.vx) / 12, -0.13, 0.13)
+    want_tilt = np.clip((-0.09 * r.x - 0.62 * r.vx) / soften, -lean, lean)
     return throttle, steer(r, want_tilt, throttle)
+
+
+def tuned_pilot(r: Rockets) -> tuple[np.ndarray, np.ndarray]:
+    """The careful autopilot with the best settings found by tune.py."""
+    return careful_pilot(r, brake=3.8, lean=0.38, soften=12)
 
 
 def fly(pilot, n: int = 1000, failures: int = 1, seed: int | None = None) -> dict:
