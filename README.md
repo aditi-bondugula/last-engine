@@ -41,6 +41,18 @@ In normal conditions the AI only matches the good rule-based pilots. Strong wind
 
 "Worst 5% speed" is the average touchdown speed of the hardest 5% of landings, known in finance as expected shortfall. A safe landing is under 6 m/s.
 
+## What reinforcement learning added
+
+The AI first copies the "brakes early" pilot, then practices with reinforcement learning (RL). This compares the two stages for 5 training runs with different random seeds. Two engines lost, 10,000 flights per test, average (lowest to highest):
+
+| | Imitation only | Imitation + RL |
+|---|---|---|
+| Landed | 94.7% (87.7 to 98.4%) | **99.9%** (99.7 to 100.0%) |
+| Fuel used | 56% (53 to 62%) | **49%** (48 to 50%) |
+| Landed in 3x wind | 43% (38 to 45%) | **74%** (72 to 77%) |
+
+RL improved all three in every run. On the same test, the tuned rules land 99.95% on 49% fuel, and 69% in 3x wind, so every RL run beat them in strong wind. The pilot in the game lands 77% in 3x wind, the top of that range, so 74% is the fairer estimate of what this training method gives.
+
 ## How it works
 
 1. **Simulator:** 2D rocket physics in NumPy that flies thousands of rockets at once
@@ -49,7 +61,7 @@ In normal conditions the AI only matches the good rule-based pilots. Strong wind
 4. **Final exam:** it is tested on new flights that were not used in training
 5. **Browser game:** `python/export.py` copies the trained network into `pilot.js`, so it runs on any phone with no server
 
-The network sees 12 inputs, such as height, speed, tilt, fuel, which engines still work, and how its speed compares with a safe speed. It is never told which engines will fail. The trained pilot is `python/pilot.pt`, and the first version is `python/pilot_v1.pt`.
+The network sees 12 inputs, such as height, speed, tilt, fuel, which engines still work, and how its speed compares with a safe speed. It is never told which engines will fail. The trained pilot is `python/pilot.pt`, the first version is `python/pilot_v1.pt`, and the 5 seed runs are in `python/seeds`. The network picks throttle and lean. Hand-written rules (`steer`) then swing the nozzles to hold that lean.
 
 ## Run it
 
@@ -60,6 +72,7 @@ pytest
 python train.py
 python stress.py
 python tune.py
+python ablation.py
 ```
 
 Training takes about 20 minutes on Google Colab, and the stress test and tuning a few more each. To put a newly trained pilot in the game, run `python export.py`.
