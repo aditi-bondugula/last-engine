@@ -14,9 +14,12 @@ Landing rate / fuel used, with engines dying at any point in the flight, on 10,0
 |---|---|---|---|
 | Brakes late (rules) | 99.9% / 38% | 87.5% / 37% | 52.2% / 34% |
 | Brakes early (rules) | 99.0% / 56% | 99.4% / 54% | 99.6% / 54% |
+| Tuned rules | 99.9% / 50% | 99.9% / 50% | 99.9% / 49% |
 | **AI pilot** | **100.0% / 49%** | **100.0% / 49%** | **99.9% / 48%** |
 
-Percentages are rounded. The AI lands at least as often as the safe pilot and uses about 10% less fuel.
+Percentages are rounded. In normal wind the AI and the tuned rules are nearly tied. The AI pulls ahead in strong wind (see below).
+
+"Tuned rules" is the "brakes early" pilot with the best of 75 settings, found by `python/tune.py`. It was tuned in normal and 3x wind, which the AI never trained in, so the AI has a strong opponent.
 
 ## Finding and fixing a weakness
 
@@ -26,15 +29,15 @@ The first AI landed over 99.9% of its test flights, but it had only practiced wi
 
 Two engines lost, 10,000 flights per row:
 
-| Scenario | Brakes late (rules) | Brakes early (rules) | AI before | AI after | 95% confidence (AI after) | AI worst 5% speed, before to after |
-|---|---|---|---|---|---|---|
-| Normal | 6.9% | 99.7% | 100.0% | 100.0% | 99.96 to 100% | 4.7 to 4.1 m/s |
-| **Late engine failures** | 53.5% | 99.6% | **63.2%** | **100.0%** | 99.94 to 100% | 9.2 to 5.5 m/s |
-| **3x wind** | 5.2% | **44.1%** | 76.5% | **77.1%** | 76.3 to 78.0% | 5.2 to 5.6 m/s |
-| Starts 50% further away | 10.0% | 98.5% | 100.0% | 99.96% | 99.90 to 99.98% | 4.7 to 4.2 m/s |
-| All of them at once | 39.2% | 41.3% | 52.1% | 76.5% | 75.7 to 77.3% | 9.0 to 6.4 m/s |
+| Scenario | Brakes late (rules) | Brakes early (rules) | Tuned rules | AI before | AI after | 95% confidence (AI after) | AI worst 5% speed, before to after |
+|---|---|---|---|---|---|---|---|
+| Normal | 6.9% | 99.7% | 99.8% | 100.0% | 100.0% | 99.96 to 100% | 4.7 to 4.1 m/s |
+| **Late engine failures** | 53.5% | 99.6% | 99.9% | **63.2%** | **100.0%** | 99.94 to 100% | 9.2 to 5.5 m/s |
+| **3x wind** | 5.2% | 44.1% | **62.4%** | 76.5% | **77.1%** | 76.3 to 78.0% | 5.2 to 5.6 m/s |
+| Starts 50% further away | 10.0% | 98.5% | 98.6% | 100.0% | 99.96% | 99.90 to 99.98% | 4.7 to 4.2 m/s |
+| All of them at once | 39.2% | 41.3% | 67.6% | 52.1% | 76.5% | 75.7 to 77.3% | 9.0 to 6.4 m/s |
 
-In normal conditions the AI only matches the pilot that brakes early. Strong wind separates them: with 3x wind it lands 77% of flights, against 44% for the best rule-based pilot.
+In normal conditions the AI only matches the good rule-based pilots. Strong wind separates them: with 3x wind it lands 77% of flights, against 62% for the tuned rules on the same fuel (48%). Rules set to brake earlier reach 71% in that wind, but burn 55% of the fuel.
 
 "Worst 5% speed" is the average touchdown speed of the hardest 5% of landings, known in finance as expected shortfall. A safe landing is under 6 m/s.
 
@@ -56,9 +59,10 @@ pip install -r requirements.txt
 pytest
 python train.py
 python stress.py
+python tune.py
 ```
 
-Training takes about 20 minutes on Google Colab, and the stress test a few more. To put a newly trained pilot in the game, run `python export.py`.
+Training takes about 20 minutes on Google Colab, and the stress test and tuning a few more each. To put a newly trained pilot in the game, run `python export.py`.
 
 For the browser version, install Node.js, then run `node --test` and `node bench.js 2000`.
 
