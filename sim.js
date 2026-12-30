@@ -13,7 +13,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   function create(opts = {}, rand = Math.random) {
-    const failures = opts.failures ?? 1, order = [0, 1, 2].sort(() => rand() - 0.5);
+    const failures = opts.failures ?? 1, order = [0, 1, 2].map(i => [rand(), i]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
     return {
       t: 0, x: (rand() - 0.5) * 200, y: 820, vx: (rand() - 0.5) * 16, vy: -72 - rand() * 12,
       tilt: (rand() - 0.5) * 0.16, spin: 0, fuel: C.fuel, throttle: 0, gimbal: 0,
