@@ -24,3 +24,8 @@ test('the autopilot lands reliably when nothing breaks', () => {
 test('the careful autopilot survives losing two engines', () => {
   assert.ok(S.runMany(200, 2, S.carefulPilot).rate > 0.9);
 });
+test('every engine is equally likely to fail', () => {
+  const count = [0, 0, 0];
+  for (let i = 0; i < 30000; i++) count[S.create({ failures: 1 }).plan[0].engine]++;
+  assert.ok(count.every(c => Math.abs(c / 30000 - 1 / 3) < 0.02), `got ${count}`);
+});
